@@ -7,6 +7,14 @@ import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import LogoutIcon from "@mui/icons-material/Logout";
 
+import { useProducts } from "../hooks/useProducts";
+
+import queryClient from "../config/queryClient";
+
+import {
+    clearProductCache
+} from "../services/productCache";
+
 import {
     Box,
     Drawer,
@@ -36,25 +44,23 @@ function SidebarLayout() {
     const isAdmin =
         role === "ADMIN";
 
-    const handleLogout =
-        () => {
+    useProducts();
 
-            localStorage.removeItem(
-                "authToken"
-            );
+    const handleLogout = async () => {
+        localStorage.removeItem("authToken");
+        localStorage.removeItem("username");
+        localStorage.removeItem("role");
 
-            localStorage.removeItem(
-                "username"
-            );
+        await queryClient.cancelQueries();
 
-            localStorage.removeItem(
-                "role"
-            );
+        queryClient.clear();
 
-            navigate(
-                "/login"
-            );
-        };
+        clearProductCache();
+
+        navigate("/login", {
+            replace: true
+        });
+    };
     return (
 
         <Box sx={{ display: "flex" }}>

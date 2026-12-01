@@ -2,10 +2,12 @@ import api from "./api";
 
 const API_URL = "/products";
 
-export const getProducts = async () => {
+export const getProducts = async ({ signal } = {}) => {
 
-    const response =
-        await api.get(API_URL);
+    const response = await api.get(
+        API_URL,
+        { signal }
+    );
 
     return response.data;
 };

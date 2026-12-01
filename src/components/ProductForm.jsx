@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+    Alert,
     TextField,
     Button,
     Paper,
@@ -13,11 +14,11 @@ import {
 import { createProduct } from "../services/productService";
 import BarcodeScanner from "./BarcodeScanner";
 
-function ProductForm({ onProductCreated }) {
+function ProductForm({ onProductCreated, initialBarcode = "", products = [] }) {
 
     const [form, setForm] = useState({
         nombre: "",
-        codigoBarras: "",
+        codigoBarras: initialBarcode,
         cantidadInicial: "",
         costoUnitario: "",
         margenDeseado: "",
@@ -27,6 +28,9 @@ function ProductForm({ onProductCreated }) {
 
     const [scannerOpen, setScannerOpen] =
         useState(false);
+
+    const [saving, setSaving] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
 
     const handleChange = (event) => {
 
@@ -56,9 +60,18 @@ function ProductForm({ onProductCreated }) {
 
         event.preventDefault();
 
+        if (saving) return;
+        setErrorMessage("");
+        const barcode = form.codigoBarras.trim();
+        if (barcode && products.some(p => p.codigoBarras === barcode)) {
+            setErrorMessage("Este código ya pertenece a un producto registrado.");
+            return;
+        }
+        setSaving(true);
+        let created;
         try {
 
-            await createProduct({
+            created = await createProduct({
                 nombre: form.nombre,
                 codigoBarras:
                     form.codigoBarras.trim() || null,
@@ -84,13 +97,14 @@ function ProductForm({ onProductCreated }) {
                 compraFacturada: false
             });
 
-            onProductCreated();
-
         } catch (error) {
-
             console.error(error);
-
+            setErrorMessage("No se pudo confirmar el registro. Sincroniza el catálogo antes de volver a intentar.");
+            return;
+        } finally {
+            setSaving(false);
         }
+        onProductCreated(created);
     };
 
     return (
@@ -108,6 +122,7 @@ function ProductForm({ onProductCreated }) {
             <form onSubmit={handleSubmit}>
 
                 <Stack spacing={2}>
+                    {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
                     <Typography
                         variant="body2"
@@ -253,9 +268,10 @@ function ProductForm({ onProductCreated }) {
 
                     <Button
                         type="submit"
+                        disabled={saving}
                         variant="contained">
 
-                        Guardar
+                        {saving ? "Guardando..." : "Guardar"}
 
                     </Button>
 
